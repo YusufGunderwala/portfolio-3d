@@ -26,6 +26,34 @@ export function mountWidgets(openApp){
   }
   calendar();window.addEventListener('studio-time-change', calendar);
 
+  const clock = document.createElement('section');
+  clock.className = 'mini-clock';
+  clock.setAttribute('aria-label', 'World Clock');
+  clock.innerHTML = '<strong>World Clock</strong>';
+  const times = [
+    ['India', 'Asia/Kolkata'],
+    ['London', 'Europe/London'],
+    ['New York', 'America/New_York'],
+  ].map(([city, timeZone]) => {
+    const row = document.createElement('div');
+    const label = document.createElement('span');
+    const time = document.createElement('time');
+    label.textContent = city;
+    row.append(label, time);
+    clock.append(row);
+    const format = new Intl.DateTimeFormat(undefined, {
+      timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    return { time, format };
+  });
+  function updateClock() {
+    const now = new Date();
+    for (const { time, format } of times) time.textContent = format.format(now);
+  }
+  board.append(clock);
+  updateClock();
+  window.addEventListener('studio-time-change', updateClock);
+
   mountWeather(board.querySelector('.mini-weather'));
   board.hidden=!read('studio-show-widgets',true);
   return () => [
