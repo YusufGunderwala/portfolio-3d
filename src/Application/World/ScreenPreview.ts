@@ -26,7 +26,6 @@ export function mountScreenPreview(
             document.querySelector(readySelector) || document.body?.classList.contains('mac-powered-off')
         )) panel.dataset.screenState = 'live';
     });
-    document.addEventListener('loadingScreenDone', () => {
-        frame.src = url;
-    }, { once: true });
+    // Renderer starts this document only after its camera settles.
+    frame.dataset.workspaceSrc = url;
 }

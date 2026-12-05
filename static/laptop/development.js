@@ -1,5 +1,5 @@
 import {button} from './apps.js?v=7';
-import {Preview} from './portfolio-apps.js?v=6';
+import {Preview} from './portfolio-apps.js?v=7';
 import {projects,ProjectShowcase} from './projects.js';
 import {Contact} from './contact.js?v=3';
 
@@ -12,7 +12,7 @@ export function Development(root){
   function show(name){
     nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',String(b.textContent===name)));
     page.replaceChildren();page.classList.remove('contact-workspace');page.dataset.section=name.toLowerCase();page.scrollTop=0;
-    if(name==='Résumé'){Preview(page);page.append(button('Contact me',()=>show('Contact')));return;}
+    if(name==='Résumé'){Preview(page);page.append(button('Contact me',()=>show('Contact'),'resume-contact'));return;}
     if(name==='About'){
       page.innerHTML='<small class="dev-eyebrow">DAHOD, GUJARAT, INDIA</small><h1 class="dev-profile-title">Software Developer &amp; Creative Technologist</h1><p>Building apps, tools, and creative digital experiences.</p><p>I’m Yusuf Gundarwala, currently studying Computer Engineering at G H Patel College of Engineering & Technology. I explore websites, mobile apps and Python tools through practical projects.</p><p>Alongside development, I work on freelance projects in video editing, thumbnail design and digital experiences. I’m continuing to learn and grow my technical skills as I build.</p><details class="dev-detail"><summary>More about me</summary><div class="dev-facts"><section><h2>Development</h2><p>Exploring web interfaces, mobile applications and automation through the projects in this portfolio.</p></section><section><h2>Creative work</h2><p>Video editing, thumbnail design and script writing. Explore my creative collection on the MacBook.</p></section></div></details><div class="dev-links"></div>';
       const portrait=new Image();portrait.src='./portraits/profile-web.jpg';portrait.alt='Portrait of Yusuf Gundarwala';portrait.draggable=false;portrait.addEventListener('contextmenu',event=>event.preventDefault());portrait.addEventListener('dragstart',event=>event.preventDefault());portrait.className='dev-portrait';portrait.decoding='async';page.prepend(portrait);

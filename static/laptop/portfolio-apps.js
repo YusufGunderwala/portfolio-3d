@@ -92,11 +92,14 @@ export function Mail(root){
   form.oninput=persist;form.onsubmit=e=>{e.preventDefault();location.href='mailto:'+recipient+'?subject='+encodeURIComponent(subject.value)+'&body='+encodeURIComponent(body.value)};
 }
 export function Preview(root){
-  root.innerHTML='<div class="document-tools"><strong>Yusuf Gundarwala · Résumé</strong></div><div class="pdf-page"><img src="./resume-page.png?v=20261205" alt="Yusuf Gundarwala’s résumé, page 1"></div>';
-  const tools=root.firstChild;
-  const print=button(parent===window?'Open printable PDF':'Print in colour at desk',()=>{
-    if(parent===window){window.open(resume,'_blank','noopener');return}
-    parent.postMessage('print-resume',location.origin);
-  });
-  tools.append(link('Download PDF',resume,true),print);
+  root.innerHTML='<section class="resume-viewer" aria-label="Résumé viewer">' +
+    '<div class="resume-toolbar"><div class="resume-title"><strong>Résumé</strong><span>Yusuf Gundarwala</span></div><div class="resume-actions"></div></div>' +
+    '<div class="resume-paper"><img src="./resume-page.png?v=20261205" width="1323" height="1871" decoding="async" alt="Yusuf Gundarwala’s résumé. Download the PDF for selectable text."></div></section>';
+  const toolbar = root.querySelector('.resume-actions');
+  const print = parent === window
+    ? link('Print', './print.html?v=20261205')
+    : button('Print at desk', () => parent.postMessage('print-resume', location.origin));
+  const download = link('Download PDF', resume, true);
+  download.className = 'resume-download';
+  toolbar.append(download, print);
 }

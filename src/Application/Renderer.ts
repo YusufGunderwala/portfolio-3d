@@ -3,6 +3,12 @@ import { CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import Application from './Application';
 import Sizes from './Utils/Sizes';
 import Camera, { CameraKey } from './Camera/Camera';
+const deviceScreens = new Map<CameraKey, string>([
+    [CameraKey.LAPTOP, 'laptop-screen'],
+    [CameraKey.MONITOR, 'computer-screen'],
+    [CameraKey.TABLET, 'tablet-screen'],
+]);
+
 export default class Renderer {
     application: Application;
     sizes: Sizes;
@@ -16,6 +22,7 @@ export default class Renderer {
     private lastCssQuaternion = new THREE.Quaternion();
     private lastDevice = '';
     private lastDeviceCheck = 0;
+    private settledScreen?: CameraKey;
     private dirty=true;
     private ambientFrame=false;
     private lastDrawPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
@@ -95,7 +102,16 @@ export default class Renderer {
 
     update() {
         if(document.hidden || document.body.classList.contains('workspace-open') || !this.application.world?.ready)return;
-        const device=String(this.camera.currentKeyframe || this.camera.targetKeyframe || '');
+        const settled = this.camera.freeCam ? undefined : this.camera.currentKeyframe;
+        if (settled !== this.settledScreen) {
+            this.settledScreen = settled;
+            const id = settled && deviceScreens.get(settled);
+            const frame = id && document.querySelector<HTMLIFrameElement>('#' + id);
+            if (frame && frame.dataset.workspaceSrc && !frame.hasAttribute('src')) {
+                frame.src = frame.dataset.workspaceSrc;
+            }
+        }
+        const device=String(this.camera.targetKeyframe || settled || '');
         const now=performance.now();
         if(device!==this.lastDevice || now-this.lastDeviceCheck>1000){
             this.lastDevice=device;this.lastDeviceCheck=now;
