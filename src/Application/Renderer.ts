@@ -104,11 +104,16 @@ export default class Renderer {
         if(document.hidden || document.body.classList.contains('workspace-open') || !this.application.world?.ready)return;
         const settled = this.camera.freeCam ? undefined : this.camera.currentKeyframe;
         if (settled !== this.settledScreen) {
+            const previousId = this.settledScreen && deviceScreens.get(this.settledScreen);
+            const previous = previousId && document.querySelector<HTMLIFrameElement>('#' + previousId);
+            if (previous) previous.inert = true;
+
             this.settledScreen = settled;
             const id = settled && deviceScreens.get(settled);
             const frame = id && document.querySelector<HTMLIFrameElement>('#' + id);
-            if (frame && frame.dataset.workspaceSrc && !frame.hasAttribute('src')) {
-                frame.src = frame.dataset.workspaceSrc;
+            if (frame) {
+                frame.inert = false;
+                if (frame.dataset.workspaceSrc && !frame.hasAttribute('src')) frame.src = frame.dataset.workspaceSrc;
             }
         }
         const device=String(this.camera.targetKeyframe || settled || '');

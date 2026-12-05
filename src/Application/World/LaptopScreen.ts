@@ -92,7 +92,6 @@ export default class LaptopScreen {
         if(e.origin!==location.origin || e.source!==this.iframe.contentWindow)return;
         if(e.data?.type==='mac-power-state'){const off=e.data.state==='off';if(off!==this.poweredOff){this.poweredOff=off;this.fitView();if(off)this.focus(true);}this.update();}
         if(e.data==='print-resume')this.app.world.printer.print();
-        if(e.data==='laptop-focus' && !this.active())this.focus(true);
         if(e.data==='laptop-exit' && this.active())this.focus(false);
     };
     private escape=(e:KeyboardEvent)=>{if(e.key==='Escape' && (this.active() || this.atPrinter()))this.focus(false);};

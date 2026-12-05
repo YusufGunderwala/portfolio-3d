@@ -165,6 +165,7 @@ body {
     opacity: 1; transition: opacity 180ms ease-out;
 }
 .room-screen-preview:not([data-screen-state=live]) > iframe { visibility: hidden; opacity: 0; }
+.room-screen-preview > iframe[inert] { pointer-events: none; }
 .room-screen-preview[data-screen-state=waiting-off] { background: #070809; }
 @media (prefers-reduced-motion: reduce) { .room-screen-preview > iframe { transition: none; } }
 /* Touch-sized controls with the same styling over the dark and light room scenes. */

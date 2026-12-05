@@ -52,7 +52,6 @@ export default class TabletScreen {
     }
     private message=(e:MessageEvent)=>{
         if(e.origin!==location.origin||e.source!==this.iframe.contentWindow)return;
-        if(e.data==='tablet-focus'&&!this.active())this.focus(true);
         if(e.data==='tablet-exit'&&this.active())this.focus(false);
         if(e.data==='print-resume')this.app.world.printer.print();
     };

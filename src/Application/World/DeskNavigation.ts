@@ -81,6 +81,8 @@ export default class DeskNavigation {
         });
         const hit=(e:PointerEvent)=>{
             if(workspace.opened||!document.body.classList.contains('room-entered')||app.camera.freeCam||!back.hidden||!(e.target instanceof Element)||e.target.closest('button,a,summary,nav,input,#ui-interactive'))return -1;
+            const screen = e.target.closest<HTMLElement>('[data-screen-device]');
+            if (screen) return destinations.findIndex(([, , key]) => key === screen.dataset.screenDevice);
             pointer.set(e.clientX/app.sizes.width*2-1,1-e.clientY/app.sizes.height*2);
             ray.setFromCamera(pointer,app.camera.instance);
             if(pickAreas.length===destinations.length&&!pickAreas.some(box=>ray.ray.intersectsBox(box)))return -1;
@@ -89,10 +91,16 @@ export default class DeskNavigation {
             if(!nearest)return -1;
             for(let n:THREE.Object3D|null=nearest.object;n;n=n.parent){const index=destinations.findIndex(d=>d[1]===n!.name||d[1]===n!.userData.device);if(index>=0)return index;}return -1;
         };
-        let start:{x:number;y:number;index:number}|undefined;
-        document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const index=hit(e);start=index<0?undefined:{x:e.clientX,y:e.clientY,index};},true);
+        let start:{x:number;y:number;id:number;index:number}|undefined;
+        document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const index=hit(e);start=index<0?undefined:{x:e.clientX,y:e.clientY,id:e.pointerId,index};},true);
         document.addEventListener('pointercancel',()=>{start=undefined;clear();});
-        document.addEventListener('pointerup',e=>{const first=start;start=undefined;if(first&&Math.hypot(e.clientX-first.x,e.clientY-first.y)<8&&hit(e)===first.index)navigate(destinations[first.index][2]);},true);
+        document.addEventListener('pointerup',e=>{
+            const first=start;
+            if(!first || e.pointerId!==first.id)return;
+            start=undefined;
+            // A small camera movement between press and release must not change the selected device.
+            if(back.hidden && Math.hypot(e.clientX-first.x,e.clientY-first.y)<8)navigate(destinations[first.index][2]);
+        },true);
         let last=0;
         document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||performance.now()-last<100)return;last=performance.now();const index=hit(e);if(index<0){clear();return;}tip.textContent=destinations[index][0];tip.style.left=Math.min(e.clientX+14,innerWidth-240)+'px';tip.style.top=Math.max(8,e.clientY-42)+'px';tip.hidden=false;});
     }

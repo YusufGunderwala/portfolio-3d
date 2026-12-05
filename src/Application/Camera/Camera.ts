@@ -75,29 +75,6 @@ export default class Camera extends EventEmitter {
             orbitControlsStart: new OrbitControlsStart(),
         };
 
-        document.addEventListener('mousedown', (event) => {
-            if ((event as MouseEvent & { inComputer?: boolean }).inComputer) {
-                if (this.currentKeyframe !== CameraKey.MONITOR && this.targetKeyframe !== CameraKey.MONITOR) {
-                    this.trigger('enterMonitor');
-                }
-                return;
-            }
-            event.preventDefault();
-            // @ts-ignore
-            if (event.target.id === 'prevent-click') return;
-            // print target and current keyframe
-            if (
-                this.currentKeyframe === CameraKey.IDLE ||
-                this.targetKeyframe === CameraKey.IDLE
-            ) {
-                this.transition(CameraKey.DESK);
-            } else if (
-                this.currentKeyframe === CameraKey.DESK ||
-                this.targetKeyframe === CameraKey.DESK
-            ) {
-                this.transition(CameraKey.IDLE);
-            }
-        });
 
         this.setPostLoadTransition();
         this.setInstance();
@@ -151,16 +128,6 @@ export default class Camera extends EventEmitter {
     }
 
     setMonitorListeners() {
-        this.on('enterMonitor', () => {
-            if (this.currentKeyframe === CameraKey.TABLET || this.targetKeyframe === CameraKey.TABLET) return;
-            if (this.currentKeyframe === CameraKey.LAPTOP || this.targetKeyframe === CameraKey.LAPTOP || this.currentKeyframe === CameraKey.PRINTER || this.targetKeyframe === CameraKey.PRINTER) return;
-            this.transition(
-                CameraKey.MONITOR,
-                2000,
-                BezierEasing(0.13, 0.99, 0, 1)
-            );
-            UIEventBus.dispatch('enterMonitor', {});
-        });
         this.on('leftMonitor', () => {
             if (this.currentKeyframe === CameraKey.TABLET || this.targetKeyframe === CameraKey.TABLET) return;
             if (this.currentKeyframe === CameraKey.LAPTOP || this.targetKeyframe === CameraKey.LAPTOP || this.currentKeyframe === CameraKey.PRINTER || this.targetKeyframe === CameraKey.PRINTER) return;

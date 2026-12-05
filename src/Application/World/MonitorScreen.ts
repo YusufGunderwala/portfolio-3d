@@ -126,10 +126,6 @@ export default class MonitorScreen extends EventEmitter {
         // Bubble mouse move events to the main application, so we can affect the camera
         window.addEventListener('message', (event) => {
             if (event.source !== iframe.contentWindow || event.origin !== window.location.origin) return;
-            if (event.data === 'desktop-focus') {
-                this.camera.trigger('enterMonitor');
-                return;
-            }
             if(event.data==='laptop-focus'){
                 this.application.world.laptop.focus(true);
                 return;
@@ -185,7 +181,6 @@ export default class MonitorScreen extends EventEmitter {
         iframe.style.height = this.screenSize.height + 'px';
         iframe.style.padding = IFRAME_PADDING + 'px';
         iframe.style.boxSizing = 'border-box';
-        iframe.style.opacity = '1';
         iframe.style.display = 'block';
         iframe.id = 'computer-screen';
         iframe.frameBorder = '0';

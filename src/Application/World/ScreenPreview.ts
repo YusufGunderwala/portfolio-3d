@@ -7,6 +7,7 @@ export function mountScreenPreview(
     readySelector: string,
 ) {
     panel.classList.add('room-screen-preview');
+    panel.dataset.screenDevice = preview === 'display' ? 'monitor' : preview === 'macbook' ? 'laptop' : 'tablet';
     panel.style.setProperty('--screen-preview', `url("./images/screen-preview/${preview}.webp")`);
     panel.dataset.screenState = 'preview';
     if (preview !== 'ipad') {
@@ -17,6 +18,7 @@ export function mountScreenPreview(
             }
         } catch { /* Continue with the ordinary preview if storage is unavailable. */ }
     }
+    frame.inert = true;
     panel.appendChild(frame);
 
     const url = new URL(path, location.href).href;
