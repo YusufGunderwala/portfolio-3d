@@ -64,32 +64,83 @@ export function Calendar(root) {
   draw();
 }
 export function Calculator(root) {
-  root.innerHTML='<output aria-label="Result" aria-live="polite">0</output><div class="calc"></div>';
-  const output=root.querySelector('output');
-  let left=null, op=null, fresh=true;
-  const operations={'+':(a,b)=>a+b,'−':(a,b)=>a-b,'×':(a,b)=>a*b,'÷':(a,b)=>b===0?NaN:a/b};
-  function display(value){output.value=Number.isFinite(value)?String(Number(value.toPrecision(11))):'Error'}
+  root.innerHTML = '<div class="calc-display"><span class="calc-expression" aria-hidden="true"></span><output aria-label="Result" aria-live="polite">0</output></div><div class="calc" role="group" aria-label="Calculator keypad"></div>';
+  const output = root.querySelector('output');
+  const expression = root.querySelector('.calc-expression');
+  const keypad = root.querySelector('.calc');
+  const operations = {'+':(a,b)=>a+b,'−':(a,b)=>a-b,'×':(a,b)=>a*b,'÷':(a,b)=>b===0?NaN:a/b};
+  const labels = {'AC':'All clear','±':'Change sign','%':'Percent','÷':'Divide','×':'Multiply','−':'Subtract','+':'Add','=':'Equals','.':'Decimal point'};
+  const operatorButtons = new Map();
+  let left = null, op = null, fresh = true;
+
+  function display(value) {
+    output.value = Number.isFinite(value) ? String(Number(value.toPrecision(11))) : 'Error';
+  }
+
   function input(key) {
-    if(key==='AC'||output.value==='Error'){left=null;op=null;fresh=true;output.value='0';if(key==='AC')return}
-    if(/^\d$/.test(key)||key==='.'){
-      let value=fresh?'0':output.value;
-      if(key==='.'&&value.includes('.'))return;
-      if(value.replace(/[-.]/g,'').length>=11&&!fresh)return;
-      output.value=value==='0'&&key!=='.'?key:value+key;fresh=false;return;
+    if (key === 'AC' || output.value === 'Error') {
+      left = null;
+      op = null;
+      fresh = true;
+      display(0);
+      expression.textContent = '';
+      if (key === 'AC') return;
     }
-    const value=Number(output.value);
-    if(key==='⌫'){output.value=output.value.length>1&&!fresh?output.value.slice(0,-1):'0';if(output.value==='-')output.value='0';return}
-    if(key==='±'||key==='%'){display(key==='±'?-value:value/100);return}
-    if(key==='='||Object.hasOwn(operations,key)){
-      if(op&&(!fresh||key==='='))display(operations[op](left,value));
-      op=key==='='?null:key;left=op?Number(output.value):null;fresh=true;
+    if (/^\d$/.test(key) || key === '.') {
+      const value = fresh ? '0' : output.value;
+      if (key === '.' && value.includes('.')) return;
+      if (value.replace(/[-.]/g, '').length >= 11 && !fresh) return;
+      if (fresh && !op) expression.textContent = '';
+      output.value = value === '0' && key !== '.' ? key : value + key;
+      fresh = false;
+      return;
+    }
+    const value = Number(output.value);
+    if (key === '⌫') {
+      if (fresh) return;
+      const remaining = output.value.slice(0, -1);
+      output.value = remaining && remaining !== '-' ? remaining : '0';
+      return;
+    }
+    if (key === '±' || key === '%') {
+      display(key === '±' ? -value : value / 100);
+      return;
+    }
+    if (key === '=' || Object.hasOwn(operations, key)) {
+      const previous = op ? left + ' ' + op + ' ' + value : '';
+      if (op && (!fresh || key === '=')) display(operations[op](left, value));
+      op = key === '=' || output.value === 'Error' ? null : key;
+      left = op ? Number(output.value) : null;
+      fresh = true;
+      if (op) expression.textContent = left + ' ' + op;
+      else if (previous) expression.textContent = previous + ' =';
     }
   }
-  for(const key of ['AC','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','=']){
-    root.querySelector('.calc').append(button(key,()=>input(key),key==='0'?'wide':Object.hasOwn(operations,key)||key==='='?'op':['AC','±','%'].includes(key)?'fn':'digit'));
+
+  function press(key) {
+    input(key);
+    output.classList.toggle('long-result', output.value.length >= 10);
+    for (const [symbol, control] of operatorButtons) control.setAttribute('aria-pressed', String(symbol === op && fresh));
   }
-  return event=>{
-    const key=({'*':'×','/':'÷','-':'−',Enter:'=',Backspace:'⌫',Delete:'AC'})[event.key]||event.key;
-    if(/^[0-9.+%×÷−=⌫]$/.test(key)||key==='AC'){event.preventDefault();input(key)}
+
+  for (const key of ['AC','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','=']) {
+    const operator = Object.hasOwn(operations, key);
+    const style = key === '=' ? 'equals' : operator ? 'op' : key === '0' ? 'digit wide' : ['AC','±','%'].includes(key) ? 'fn' : 'digit';
+    const control = button(key, () => press(key), style);
+    if (labels[key]) control.setAttribute('aria-label', labels[key]);
+    if (operator) {
+      operatorButtons.set(key, control);
+      control.setAttribute('aria-pressed', 'false');
+    }
+    keypad.append(control);
+  }
+
+  return event => {
+    if (event.key === 'Enter' && event.target?.closest?.('button')) return;
+    const key = ({'*':'×','/':'÷','-':'−',Enter:'=',Backspace:'⌫',Delete:'AC'})[event.key] || event.key;
+    if (/^[0-9.+%×÷−=⌫]$/.test(key) || key === 'AC') {
+      event.preventDefault();
+      press(key);
+    }
   };
 }

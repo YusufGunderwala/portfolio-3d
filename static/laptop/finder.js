@@ -1,7 +1,11 @@
 const films = [
   ['mygcet','MyGCET App Promo','av3O66M1BN0'], ['gcet-alumni','GCET Alumni 2025','V4QfTuCvSGs'],
   ['luggage','Praan Protect · Luggage Safety','KmRI5HB3llg'], ['accident','Praan Protect · Accident Response','Sy3MbZP-ybE'],
-  ['bees','The Vital Role of Honey Bees','zHtGJ7SJsr4'], ['chandipura','Chandipura Virus Explained','_KGVVvLw618']
+  ['bees','The Vital Role of Honey Bees','zHtGJ7SJsr4'], ['chandipura','Chandipura Virus Explained','_KGVVvLw618'],
+  ['pakistan-burning','Why Pakistan Is Becoming One of the Hottest Countries','rxFlbfpAPs4'],
+  ['peepal','Why the Peepal Tree Is Special','8Sc7TjdXb-E'],
+  ['firecrackers','Firecrackers: A Gift or Curse?','4kZMij99kAE'],
+  ['election-ink','India’s Election Ink','q8Eae-kkwFM']
 ];
 // Thumbnail-only commissions must not imply a video-editing credit.
 const thumbnailOnlyShorts = [
@@ -47,7 +51,7 @@ export const externalEdits=[];
 export const collections=[
   {name:'Shorts thumbnails',kind:'Shorts',entries:shortThumbnails,portrait:true},
   {name:'Long video thumbnails',kind:'Long form',entries:landscape},
-  {name:'Long video edits',kind:'Films',entries:films.filter(p=>['bees','chandipura'].includes(p[0]))},
+  {name:'Long video edits',kind:'Films',entries:films.filter(p=>['bees','chandipura','pakistan-burning','peepal','firecrackers','election-ink'].includes(p[0]))},
   {name:'Advertisements',kind:'Films',entries:films.filter(p=>['luggage','accident'].includes(p[0]))},
   {name:'GCET Alumni',kind:'Films',entries:films.filter(p=>p[0]==='gcet-alumni')},
   {name:'Product Films',kind:'Films',entries:films.filter(p=>p[0]==='mygcet')},

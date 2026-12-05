@@ -1,5 +1,5 @@
-import {films,shorts,shortThumbnails,landscape,quickLook,frameShortCover} from './finder.js?v=9';
-import {button} from './apps.js?v=7';
+import {films,shorts,shortThumbnails,landscape,quickLook,frameShortCover} from './finder.js?v=10';
+import {button} from './apps.js?v=8';
 const resume='./Yusuf-Gundarwala-Resume.pdf';
 function link(text,url,download=false){
   const a=document.createElement('a');a.href=url;a.textContent=text;
@@ -12,12 +12,15 @@ export function Photos(root){
   const toolbar=root.firstElementChild, grid=root.lastElementChild;
   function show(album){
     for(const b of toolbar.children)b.setAttribute('aria-pressed',String(b.textContent===album));
-    const entries=album==='Shorts'?shortThumbnails:landscape;
-    grid.classList.toggle('portrait-wall',album==='Shorts');grid.replaceChildren();grid.scrollTop=0;
+    const portrait=album==='Shorts';
+    const entries=portrait?shortThumbnails:landscape;
+    grid.classList.toggle('portrait-wall',portrait);grid.replaceChildren();grid.scrollTop=0;
     entries.forEach(([key,title],i)=>{
       const tile=button('',()=>quickLook(root,entries,i,album,tile));
       tile.setAttribute('aria-label',title);tile.title=title;
-      const image=new Image();image.alt=title;image.loading='lazy';image.src='./work/grid/'+key+'.webp';tile.append(image);grid.append(tile);
+      const image=new Image(320,portrait?568:180);
+      image.alt=title;image.loading=i<6?'eager':'lazy';image.decoding='async';
+      image.src='./work/grid/'+key+'.webp';tile.append(image);grid.append(tile);
     });
   }
   for(const name of ['Long form','Shorts'])toolbar.append(button(name,()=>show(name)));
