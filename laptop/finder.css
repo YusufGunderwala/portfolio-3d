@@ -88,3 +88,19 @@ dialog.quick-look::backdrop {background:#080b10a6;backdrop-filter:blur(7px)}
     .compact-workspace .finder-file .folder-preview { width: min(100%,118px); }
     .compact-workspace .folder-preview img { width: calc(100% - 14px); }
 }
+
+/* The original portrait is centered between the YouTube side panels. */
+.finder-grid.portraits .finder-file > img.crop-short-cover {
+    object-fit: cover;
+    object-position: center;
+}
+.ql-stage:has(> .crop-short-cover), .qt-stage > div:has(> .crop-short-cover) {
+    container-type: size;
+}
+.ql-stage > img.crop-short-cover, .qt-stage > div > img.crop-short-cover {
+    width: min(100cqw, 56.25cqh);
+    height: auto;
+    aspect-ratio: 9 / 16;
+    object-fit: cover;
+    object-position: center;
+}

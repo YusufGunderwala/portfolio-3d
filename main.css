@@ -317,18 +317,6 @@ body {
     .studio-account { animation: none; }
 }
 .studio-account a { color: white; background: #1c263ade; border-radius: 24px; padding: 12px 18px; }
-.studio-startup .studio-browse {
-    margin-top: 7px;
-    min-height: 44px;
-    box-sizing: border-box;
-    display: inline-grid;
-    place-items: center;
-    color: #edf2ed;
-    background: transparent;
-    font-size: 13px;
-    text-underline-offset: 4px;
-}
-.studio-startup .studio-browse:focus-visible { outline: 2px solid #bedccd; outline-offset: 2px; }
 
 h1,
 h2,
