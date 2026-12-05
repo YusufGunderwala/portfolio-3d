@@ -1,4 +1,4 @@
-import {films,shorts,shortThumbnails,landscape,quickLook,frameShortCover} from './finder.js?v=10';
+import {films,shorts,shortThumbnails,landscape,quickLook,frameShortCover} from './finder.js?v=11';
 import {button} from './apps.js?v=8';
 const resume='./Yusuf-Gundarwala-Resume.pdf';
 function link(text,url,download=false){

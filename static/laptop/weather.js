@@ -7,6 +7,13 @@ async function json(url, params) {
   return response.json();
 }
 
+export async function searchCities(name) {
+  const data = await json('https://geocoding-api.open-meteo.com/v1/search', {
+    name, count: 5, language: navigator.language.split('-')[0],
+  });
+  return data.results || [];
+}
+
 function condition(code) {
   if (code <= 3) return ['Clear sky','Mostly clear','Partly cloudy','Overcast'][code];
   if (code <= 48) return 'Fog';
@@ -138,9 +145,9 @@ export function mountWeather(tile) {
     const id = ++searchId;
     results.replaceChildren(); message = 'Searching…'; render();
     try {
-      const data = await json('https://geocoding-api.open-meteo.com/v1/search', {name:term,count:5,language:navigator.language.split('-')[0]});
+      const cities = await searchCities(term);
       if (id !== searchId) return;
-      for (const city of data.results || []) {
+      for (const city of cities) {
         const choose = document.createElement('button');
         choose.textContent = [city.name,city.admin1,city.country].filter(Boolean).join(', ');
         choose.onclick = () => usePlace(city, false);

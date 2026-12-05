@@ -1,9 +1,9 @@
 import {localFormat,localDay} from './local-time.js';
-import {Finder} from './finder.js?v=10';
+import {Finder} from './finder.js?v=11';
 import {Notes,Calendar,Calculator,button} from './apps.js?v=8';
-import {mountWidgets} from './widgets.js?v=10';
-import {Photos,QuickTime,Mail,Preview} from './portfolio-apps.js?v=5';
-import {Development} from './development.js?v=6';
+import {mountWidgets} from './widgets.js?v=11';
+import {Photos,QuickTime,Mail,Preview} from './portfolio-apps.js?v=6';
+import {Development} from './development.js?v=7';
 import {mountIsland} from './island.js';
 import {powerControls} from './power.js';
 const parameters = new URLSearchParams(location.search);

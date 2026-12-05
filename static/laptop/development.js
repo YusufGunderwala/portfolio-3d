@@ -1,5 +1,5 @@
 import {button} from './apps.js?v=7';
-import {Preview} from './portfolio-apps.js?v=5';
+import {Preview} from './portfolio-apps.js?v=6';
 import {projects,ProjectShowcase} from './projects.js';
 import {Contact} from './contact.js?v=3';
 

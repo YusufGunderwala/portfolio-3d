@@ -162,10 +162,11 @@ export function Finder(root){
       file.className='finder-file';
       if(home){
         const collection=collections.find(c=>c.name===key);
-        const folderIcon=document.createElement('i');folderIcon.className='folder folder-preview';
-        const art=new Image();art.alt='';art.loading='lazy';art.decoding='async';
-        art.src='./work/grid/'+collection.entries[0][0]+'.webp';
-        folderIcon.append(art);file.prepend(folderIcon);
+        const folderIcon=document.createElement('span');
+        folderIcon.className='folder-symbol';
+        folderIcon.setAttribute('aria-hidden','true');
+        folderIcon.innerHTML=icon(collection.kind==='Shorts'||collection.kind==='Long form'?'Thumbnails':'Films');
+        file.prepend(folderIcon);
         const count=document.createElement('small');
         count.textContent=(collection.kind==='Shorts'||collection.kind==='Long form'?'Artwork':'Videos')+' · '+collection.entries.length+(collection.entries.length===1?' work':' works');
         file.append(count);

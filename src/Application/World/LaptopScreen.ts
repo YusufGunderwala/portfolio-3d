@@ -24,7 +24,7 @@ export default class LaptopScreen {
         this.iframe.id='laptop-screen';
         this.iframe.title='MacBook Pro workspace';
         this.iframe.allow="geolocation 'self'";
-        mountScreenPreview(this.iframe, panel, 'macbook', './laptop/?v=studio-local-8', '.finder-grid');
+        mountScreenPreview(this.iframe, panel, 'macbook', './laptop/?v=studio-local-9', '.finder-grid');
         this.iframe.style.border='0';
         this.iframe.style.backfaceVisibility='hidden';
         this.iframe.addEventListener('load',()=>this.syncTheme());
