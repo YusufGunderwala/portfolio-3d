@@ -1,0 +1,21 @@
+node_modules
+.vercel/
+/private/
+/output/
+.DS_Store
+*.psd
+
+public/
+# Portrait source photos and full-resolution master are local-only.
+/private/portraits/
+
+# Gmail owner credentials must never enter source control or public builds.
+/private/gmail-*.json
+.env
+.env.*
+!.env.example
+# Keep downloaded OAuth clients and private keys out of future source commits.
+/client_secret*.json
+**/client_secret*.json
+*.pem
+*.key

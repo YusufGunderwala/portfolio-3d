@@ -1,0 +1,10 @@
+private/
+output/
+tools/
+*.log
+.env*
+client_secret*.json
+*.pem
+*.key
+node_modules/
+.git/

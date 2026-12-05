@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex, follow"><link rel="icon" href="../favicon-64.png?v=2" type="image/png" sizes="64x64">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin"><title>Yusuf’s iPad</title>
+<link rel="stylesheet" href="./tablet.css">
+<script defer src="../room-context-menu.js"></script><link rel="stylesheet" href="../studio-select.css"></head><body>
+<header class="statusbar"><time id="clock"></time><button id="leave" title="Return to the studio desk">Yusuf’s iPad <span aria-hidden="true">↗</span></button></header>
+<main id="home" aria-label="iPad home screen">
+  <section class="widgets" aria-label="Widgets">
+    <button class="widget clock-widget" data-app="calendar" aria-label="Open Calendar"><span id="analog" aria-hidden="true"><i class="hour-hand"></i><i class="minute-hand"></i><i class="clock-pin"></i></span><span id="local-date"></span></button>
+    <button class="widget calendar-widget" data-app="calendar" aria-label="Open Calendar"><span id="month-name"></span><span id="mini-month"></span></button>
+  </section>
+  <section id="app-grid" aria-label="Apps"></section>
+  <button id="search-open" class="search-pill">⌕ Search apps</button>
+</main>
+<section id="app-window" hidden aria-label="Application">
+  <header class="app-toolbar"><button id="back-home" aria-label="Go to Home Screen">‹ Home</button><strong id="app-title"></strong><button id="switcher" aria-label="Show open apps">▣</button></header>
+  <div id="app-panels"></div>
+</section>
+<nav id="dock" aria-label="Dock"></nav>
+<button id="home-button" aria-label="Go to Home Screen" title="Home"></button>
+<dialog id="search-dialog" aria-label="Search apps"><form method="dialog"><input id="app-search" type="search" placeholder="Search apps and profiles" aria-label="Search apps and profiles" autocomplete="off"><button aria-label="Close search">Done</button></form><div id="search-results"></div></dialog>
+<dialog id="recent-dialog" aria-label="Open apps"><div class="recent-header"><h2>Open apps</h2><button id="recent-close">Done</button></div><div id="recent-apps"></div></dialog>
+<div id="brightness-shade" aria-hidden="true"></div>
+<script type="module" src="./tablet.js?v=2"></script>
+</body></html>
