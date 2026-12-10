@@ -23,7 +23,9 @@ export default class Renderer {
     private screens = new Map<CameraKey, HTMLIFrameElement>();
     private settledScreen?: CameraKey;
     private openingScreen?: CameraKey;
-    private macBookWarmupScheduled = false;
+    private warmupScheduled = false;
+    private warmupComplete = false;
+    private nextWarmupAt = 0;
     private dirty=true;
     private ambientFrame=false;
     private lastDrawPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
@@ -133,24 +135,39 @@ export default class Renderer {
         return () => observer.disconnect();
     }
 
-    private warmMacBook() {
-        const atOverview = () => this.camera.currentKeyframe === CameraKey.INTRO || this.camera.currentKeyframe === CameraKey.IDLE;
-        if (this.macBookWarmupScheduled || smallWorkspace.matches || !atOverview()) return;
+    private canWarmWorkspaces() {
+        if (document.hidden || smallWorkspace.matches || this.camera.freeCam ||
+            document.body.classList.contains('workspace-open')) return false;
+        const view = this.camera.currentKeyframe;
+        return view === CameraKey.INTRO || view === CameraKey.IDLE || view === CameraKey.DESK ||
+            this.camera.targetKeyframe === CameraKey.IDLE;
+    }
+
+    private warmWorkspaces() {
+        if (this.warmupScheduled || this.warmupComplete || !this.canWarmWorkspaces()) return;
         const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-        if (connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType || '')) return;
-        const frame = this.screens.get(CameraKey.LAPTOP);
-        if (!frame || frame.hasAttribute('src')) return;
-        this.macBookWarmupScheduled = true;
+        if (connection?.saveData || connection?.effectiveType === 'slow-2g' || connection?.effectiveType === '2g') return;
+        // Stagger document starts without making a slow device the gate for the other two.
+        if (performance.now() < this.nextWarmupAt) return;
+        this.warmupScheduled = true;
         const loadDuringIdle = () => {
-            if (!document.hidden && !smallWorkspace.matches && atOverview() &&
-                !document.body.classList.contains('workspace-open')) this.loadScreen(frame);
+            this.warmupScheduled = false;
+            if (!this.canWarmWorkspaces()) return;
+            for (const frame of this.screens.values()) {
+                if (frame.hasAttribute('src')) continue;
+                this.loadScreen(frame);
+                this.nextWarmupAt = performance.now() + 150;
+                return;
+            }
+            this.warmupComplete = true;
         };
-        if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(loadDuringIdle);
-        else window.setTimeout(loadDuringIdle, 700);
+        if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(loadDuringIdle, { timeout: 250 });
+        else window.setTimeout(loadDuringIdle, 150);
     }
 
     private setScreenActivity(frame: HTMLIFrameElement, active: boolean) {
         if (!frame.hasAttribute('src')) return;
+        frame.contentDocument?.documentElement.toggleAttribute('data-room-passive', !active);
         frame.contentWindow?.postMessage({ type: 'room-screen-activity', active }, location.origin);
     }
 
@@ -195,7 +212,7 @@ export default class Renderer {
         const workspaceOpen = document.body.classList.contains('workspace-open');
         this.updateScreenActivity(workspaceOpen);
         if (workspaceOpen) return;
-        this.warmMacBook();
+        this.warmWorkspaces();
         const now = performance.now();
         const cameraMoved=this.lastDrawPosition.distanceToSquared(this.camera.instance.position)>.01 ||
             1-Math.abs(this.lastDrawQuaternion.dot(this.camera.instance.quaternion))>1e-10;

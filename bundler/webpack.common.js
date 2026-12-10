@@ -12,6 +12,10 @@ module.exports = {
             import: path.resolve(__dirname, '../static/laptop/desktop.js'),
             filename: '[name].js',
         },
+        'tablet/workspace': {
+            import: path.resolve(__dirname, '../static/tablet/tablet.js'),
+            filename: '[name].js',
+        },
     },
     output: {
         hashFunction: 'xxhash64',

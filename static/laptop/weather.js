@@ -64,6 +64,8 @@ export function mountWeather(tile) {
   const current = dialog.querySelector('.weather-current');
   let place = null, reading = null, message = '', summary = 'Choose location';
   let request = 0, searchId = 0, fromDevice = false;
+  const projected = parent !== window && new URLSearchParams(location.search).get('workspace') !== 'compact';
+  let active = !projected, initialLocationStarted = false;
   function render() {
     const [name, temperature, description, range] = tile.children;
     const temp = n => Math.round(units.value === '°F' ? n * 9 / 5 + 32 : n) + '°';
@@ -158,11 +160,21 @@ export function mountWeather(tile) {
     render();
   };
   render();
-  if (navigator.geolocation) void findMe(true);
+  function startLocation() {
+    if (!active || initialLocationStarted || !navigator.geolocation) return;
+    initialLocationStarted = true;
+    void findMe(true);
+  }
+  if (projected) window.addEventListener('message', event => {
+    if (event.source !== parent || event.origin !== location.origin || event.data?.type !== 'room-screen-activity') return;
+    active = event.data.active === true;
+    startLocation();
+  });
+  startLocation();
   navigator.permissions?.query({name:'geolocation'}).then(permission => {
 
     permission.onchange = () => {
-      if (permission.state === 'granted' && !locate.disabled && !place) findMe();
+      if (active && permission.state === 'granted' && !locate.disabled && !place) findMe();
       if (permission.state !== 'granted') clearWeatherLocation();
       if (permission.state !== 'granted' && fromDevice) {
         ++request; fromDevice = false; place = null; reading = null; locate.disabled = false;
@@ -170,7 +182,7 @@ export function mountWeather(tile) {
       }
     };
   }).catch(() => {});
-  const update = () => { if (!document.hidden && place && !locate.disabled) refresh.click(); };
+  const update = () => { if (active && !document.hidden && place && !locate.disabled) refresh.click(); };
   window.addEventListener('online', update);
   setInterval(update, 900000);
 }

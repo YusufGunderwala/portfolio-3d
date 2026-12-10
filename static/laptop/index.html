@@ -3,14 +3,18 @@
 <head><meta name="robots" content="noindex, follow"><link rel="icon" href="../favicon-64.png?v=2" type="image/png" sizes="64x64">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <script>document.documentElement.dataset.device=new URLSearchParams(location.search).get('device')==='studio-display'?'studio-display':'macbook';</script>
+  <script>
+    const workspaceParams = new URLSearchParams(location.search);
+    document.documentElement.dataset.device = workspaceParams.get('device') === 'studio-display' ? 'studio-display' : 'macbook';
+    if (parent !== window && workspaceParams.get('workspace') !== 'compact') document.documentElement.setAttribute('data-room-passive', '');
+  </script>
   <title>Yusuf’s MacBook Pro</title>
-  <link rel="stylesheet" href="./desktop.css?v=4">
+  <link rel="stylesheet" href="./desktop.css?v=5">
   <link rel="stylesheet" href="./finder.css?v=9">
   <link rel="stylesheet" href="./widgets.css?v=11">
   <link rel="stylesheet" href="./portfolio-apps.css?v=3">
   <link rel="stylesheet" href="./development.css?v=sidebar-3">
-  <script defer src="./workspace.js?v=1"></script>
+  <script defer src="./workspace.js?v=2"></script>
 <script defer src="../room-context-menu.js"></script><link rel="stylesheet" href="../studio-select.css"></head>
 <body>
 <header id="menubar" aria-label="Menu bar">

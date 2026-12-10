@@ -11,6 +11,8 @@ html[data-device=studio-display] body{background-image:url('./studio-display-wal
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 button:focus-visible,a:focus-visible{outline:3px solid #248bf4;outline-offset:-2px}
+[data-room-passive] :is(#menubar,#dock,#menu){backdrop-filter:none}
+[data-room-passive] .win,[data-room-passive] #dock button.launching{animation:none}
 #menubar{height:32px;display:flex;align-items:center;position:relative;z-index:1000;padding:0 14px;gap:2px;color:white;text-shadow:0 1px 3px #1d2431;background:linear-gradient(#11192381,#11192355);backdrop-filter:blur(18px)}
 #menubar button{height:100%;padding:0 10px;color:inherit;font-weight:500;text-shadow:inherit}
 #menubar button:hover,#menubar [aria-expanded=true]{background:#ffffff38;border-radius:6px}

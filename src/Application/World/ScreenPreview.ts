@@ -44,6 +44,7 @@ export function mountScreenPreview(
         clearTimeout(timer);
         status.hidden = true;
         if (document.body.dataset.roomTheme) child.documentElement.dataset.roomTheme = document.body.dataset.roomTheme;
+        child.documentElement.toggleAttribute('data-room-passive', frame.inert);
         panel.dataset.screenState = 'live';
     };
     frame.addEventListener('load', markReady);
