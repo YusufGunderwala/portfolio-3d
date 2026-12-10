@@ -1,10 +1,4 @@
-const deviceWallpapers = {
-    macbook: './laptop/golden-gate.webp',
-    display: './laptop/studio-display-wallpaper.webp',
-    ipad: './tablet/wallpaper.svg',
-};
-
-/** Match the workspace wallpaper before the interactive screen is ready. */
+/** Keep the screen unlit until the live workspace can be used. */
 export function mountScreenPreview(
     frame: HTMLIFrameElement,
     panel: HTMLElement,
@@ -14,7 +8,6 @@ export function mountScreenPreview(
 ) {
     panel.classList.add('room-screen-preview');
     panel.dataset.screenDevice = preview === 'display' ? 'monitor' : preview === 'macbook' ? 'laptop' : 'tablet';
-    panel.style.setProperty('--screen-preview', 'url("' + deviceWallpapers[preview] + '")');
     panel.dataset.screenState = 'preview';
     if (preview !== 'ipad') {
         try {
@@ -65,13 +58,15 @@ export function mountScreenPreview(
         timer = window.setTimeout(() => {
             label.textContent = screenName + ' is taking longer to open.';
             status.hidden = false;
+            panel.dataset.screenState = 'unavailable';
         }, 8000);
     }).observe(frame, { attributes: true, attributeFilter: ['src'] });
     retry.onclick = () => {
         const retryURL = new URL(url);
         retryURL.searchParams.set('retry', String(Date.now()));
+        panel.dataset.screenState = 'preview';
         frame.src = retryURL.href;
     };
-    // Renderer starts this document only after its camera settles.
+    // Renderer can start the document early and enable input when its camera settles.
     frame.dataset.workspaceSrc = url;
 }

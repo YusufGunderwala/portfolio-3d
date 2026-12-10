@@ -6,7 +6,13 @@ const errorPageBase = process.env.PUBLIC_BASE_PATH || (process.env.SITE_URL ? ne
 if (!/^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(errorPageBase)) throw new Error('PUBLIC_BASE_PATH must be a slash-delimited path, e.g. /portfolio-3d/.');
 
 module.exports = {
-    entry: path.resolve(__dirname, '../src/script.ts'),
+    entry: {
+        main: path.resolve(__dirname, '../src/script.ts'),
+        'laptop/workspace': {
+            import: path.resolve(__dirname, '../static/laptop/desktop.js'),
+            filename: '[name].js',
+        },
+    },
     output: {
         hashFunction: 'xxhash64',
         filename: 'bundle.[contenthash].js',
@@ -36,6 +42,7 @@ module.exports = {
         }),
         new HtmlWebpackPlugin({
             template: path.resolve(__dirname, '../src/index.html'),
+            chunks: ['main'],
             minify: true,
         }),
         new MiniCSSExtractPlugin(),

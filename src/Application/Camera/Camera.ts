@@ -46,6 +46,7 @@ export default class Camera extends EventEmitter {
 
     currentKeyframe: CameraKey | undefined;
     targetKeyframe: CameraKey | undefined;
+    private cancelWorkspaceWait?: () => void;
     keyframes: { [key in CameraKey]: CameraKeyframeInstance };
 
     constructor() {
@@ -96,11 +97,19 @@ export default class Camera extends EventEmitter {
         if (key !== CameraKey.POSTERS && (this.currentKeyframe === key || this.targetKeyframe === key)) return;
         if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)duration=1;
 
+        this.cancelWorkspaceWait?.();
+        this.cancelWorkspaceWait = undefined;
         if (this.targetKeyframe) TWEEN.removeAll();
 
         this.currentKeyframe = undefined;
         this.targetKeyframe = key;
 
+        const begin = () => this.moveTo(key, duration, easing, callback);
+        if (this.renderer) this.cancelWorkspaceWait = this.renderer.waitForWorkspace(key, begin);
+        else begin();
+    }
+
+    private moveTo(key: CameraKey, duration: number, easing?: any, callback?: () => void) {
         const keyframe = this.keyframes[key];
         keyframe.update();
 

@@ -3,6 +3,7 @@ import { CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import Application from './Application';
 import Sizes from './Utils/Sizes';
 import Camera, { CameraKey } from './Camera/Camera';
+import { smallWorkspace } from './World/CompactWorkspace';
 const deviceScreens = new Map<CameraKey, string>([
     [CameraKey.LAPTOP, 'laptop-screen'],
     [CameraKey.MONITOR, 'computer-screen'],
@@ -22,6 +23,7 @@ export default class Renderer {
     private screens = new Map<CameraKey, HTMLIFrameElement>();
     private settledScreen?: CameraKey;
     private openingScreen?: CameraKey;
+    private macBookWarmupScheduled = false;
     private dirty=true;
     private ambientFrame=false;
     private lastDrawPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
@@ -109,6 +111,44 @@ export default class Renderer {
         }
     }
 
+    private loadScreen(frame?: HTMLIFrameElement) {
+        if (frame?.dataset.workspaceSrc && !frame.hasAttribute('src')) frame.src = frame.dataset.workspaceSrc;
+    }
+
+    waitForWorkspace(key: CameraKey, begin: () => void): (() => void) | undefined {
+        const frame = this.screens.get(key);
+        const panel = frame?.parentElement;
+        const canOpen = () => panel?.dataset.screenState === 'live' || panel?.dataset.screenState === 'unavailable';
+        if (!panel || canOpen()) {
+            begin();
+            return;
+        }
+        const observer = new MutationObserver(() => {
+            if (!canOpen()) return;
+            observer.disconnect();
+            begin();
+        });
+        observer.observe(panel, { attributes: true, attributeFilter: ['data-screen-state'] });
+        this.loadScreen(frame);
+        return () => observer.disconnect();
+    }
+
+    private warmMacBook() {
+        const atOverview = () => this.camera.currentKeyframe === CameraKey.INTRO || this.camera.currentKeyframe === CameraKey.IDLE;
+        if (this.macBookWarmupScheduled || smallWorkspace.matches || !atOverview()) return;
+        const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+        if (connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType || '')) return;
+        const frame = this.screens.get(CameraKey.LAPTOP);
+        if (!frame || frame.hasAttribute('src')) return;
+        this.macBookWarmupScheduled = true;
+        const loadDuringIdle = () => {
+            if (!document.hidden && !smallWorkspace.matches && atOverview() &&
+                !document.body.classList.contains('workspace-open')) this.loadScreen(frame);
+        };
+        if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(loadDuringIdle);
+        else window.setTimeout(loadDuringIdle, 700);
+    }
+
     private setScreenActivity(frame: HTMLIFrameElement, active: boolean) {
         if (!frame.hasAttribute('src')) return;
         frame.contentWindow?.postMessage({ type: 'room-screen-activity', active }, location.origin);
@@ -131,7 +171,10 @@ export default class Renderer {
         const opening = !workspaceOpen && !this.camera.freeCam && target && this.screens.has(target) ? target : undefined;
         if (opening !== this.openingScreen) {
             if (this.openingScreen) this.screens.get(this.openingScreen)?.parentElement?.removeAttribute('data-screen-focused');
-            if (opening) this.screens.get(opening)?.parentElement?.setAttribute('data-screen-focused', '');
+            if (opening) {
+                const next = this.screens.get(opening);
+                next?.parentElement?.setAttribute('data-screen-focused', '');
+            }
             this.openingScreen = opening;
         }
         if (settled === this.settledScreen) return;
@@ -144,8 +187,7 @@ export default class Renderer {
         const frame = settled && this.screens.get(settled);
         if (!frame) return;
         frame.inert = false;
-        if (frame.hasAttribute('src')) this.setScreenActivity(frame, true);
-        else if (frame.dataset.workspaceSrc) frame.src = frame.dataset.workspaceSrc;
+        this.setScreenActivity(frame, true);
     }
 
     update() {
@@ -153,6 +195,7 @@ export default class Renderer {
         const workspaceOpen = document.body.classList.contains('workspace-open');
         this.updateScreenActivity(workspaceOpen);
         if (workspaceOpen) return;
+        this.warmMacBook();
         const now = performance.now();
         const cameraMoved=this.lastDrawPosition.distanceToSquared(this.camera.instance.position)>.01 ||
             1-Math.abs(this.lastDrawQuaternion.dot(this.camera.instance.quaternion))>1e-10;

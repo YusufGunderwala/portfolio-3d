@@ -66,10 +66,10 @@ export default class CompactWorkspace {
         viewport.append(this.frame, this.help);
         this.dialog.append(toolbar, viewport);
         document.body.append(this.dialog);
-        this.frame.addEventListener('load', () => {
-            if (!this.opened || !this.current) return;
+        const reveal = () => {
+            if (!this.opened || !this.current) return false;
             const child = this.frame.contentDocument;
-            if (!child || child.URL === 'about:blank' || child.URL !== this.frame.src) return;
+            if (!child || child.URL !== this.frame.src) return false;
             const selector = this.current === CameraKey.LAPTOP ? '.finder-grid'
                 : this.current === CameraKey.MONITOR ? '.dev-shell' : '#app-grid .app-tile';
             if (child.querySelector(selector) || child.body?.classList.contains('mac-powered-off')) {
@@ -77,9 +77,12 @@ export default class CompactWorkspace {
                 this.help.hidden = true;
                 this.frame.style.visibility = '';
                 this.dialog.removeAttribute('aria-busy');
-            } else {
-                this.showRecovery();
+                return true;
             }
+            return false;
+        };
+        this.frame.addEventListener('load', () => {
+            if (this.opened && this.frame.contentDocument?.URL === this.frame.src && !reveal()) this.showRecovery();
         });
 
         this.dialog.addEventListener('cancel', event => {
@@ -89,6 +92,7 @@ export default class CompactWorkspace {
         });
         window.addEventListener('message', event => {
             if (!this.dialog.open || event.origin !== location.origin || event.source !== this.frame.contentWindow) return;
+            if (event.data === 'studio-workspace-ready') reveal();
             if (['desktop-exit', 'laptop-exit', 'tablet-exit'].includes(event.data)) this.onDesk();
             if (event.data === 'laptop-focus') this.open(CameraKey.LAPTOP);
             if (event.data === 'print-resume') this.onPrint();
