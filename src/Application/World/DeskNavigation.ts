@@ -35,7 +35,7 @@ export default class DeskNavigation {
                 workspace.open(key);
                 return;
             }
-            app.camera.transition(key,matchMedia('(prefers-reduced-motion: reduce)').matches?1:760);
+            app.camera.transition(key, 620);
             UIEventBus.dispatch(key===CameraKey.DESK?'leftMonitor':'enterMonitor',{});
             back.hidden=key===CameraKey.DESK;
 
@@ -66,9 +66,11 @@ export default class DeskNavigation {
         UIEventBus.on('enterMonitor',()=>{
             back.hidden=false;hint.hidden=true;clear();
             focusedScreen=app.camera.targetKeyframe ?? app.camera.currentKeyframe;
-            readable.hidden=!focusedScreen || !isWorkspaceScreen(focusedScreen);
+            const screenFocused = focusedScreen && isWorkspaceScreen(focusedScreen);
+            readable.hidden = !screenFocused;
+            summary.textContent = screenFocused ? 'Switch device' : 'Explore';
         });
-        UIEventBus.on('leftMonitor',()=>{back.hidden=true;readable.hidden=true;focusedScreen=undefined;clear();});
+        UIEventBus.on('leftMonitor',()=>{back.hidden=true;readable.hidden=true;focusedScreen=undefined;summary.textContent='Explore';clear();});
         document.addEventListener('keydown',e=>{if(e.key!=='Escape'||workspace.opened||document.body.classList.contains('workspace-open'))return;if(menu.open){menu.open=false;summary.focus();clear();return;}if(!back.hidden){e.stopImmediatePropagation();navigate(CameraKey.DESK);}});
         document.addEventListener('click',e=>{if(!shell.contains(e.target as Node)){menu.open=false;}});
         const ray=new THREE.Raycaster(), pointer=new THREE.Vector2();
@@ -79,29 +81,39 @@ export default class DeskNavigation {
                 if(object)pickAreas.push(new THREE.Box3().setFromObject(object));
             }
         });
-        const hit=(e:PointerEvent)=>{
-            if(workspace.opened||!document.body.classList.contains('room-entered')||app.camera.freeCam||!back.hidden||!(e.target instanceof Element)||e.target.closest('button,a,summary,nav,input,#ui-interactive'))return -1;
+        const cameraView = () => app.camera.targetKeyframe ?? app.camera.currentKeyframe;
+        const hit = (e: PointerEvent, screenOnly = false) => {
+            const view = cameraView();
+            if (workspace.opened || !document.body.classList.contains('room-entered') || app.camera.freeCam ||
+                view === CameraKey.POSTERS || view === CameraKey.ORBIT_CONTROLS_START || !(e.target instanceof Element) ||
+                e.target.closest('button,a,summary,nav,input,dialog,#ui-interactive')) return -1;
             const screen = e.target.closest<HTMLElement>('[data-screen-device]');
-            if (screen) return destinations.findIndex(([, , key]) => key === screen.dataset.screenDevice);
+            if (screen) return destinations.findIndex(([, , key]) => key !== view && key === screen.dataset.screenDevice);
+            // Projected panels already identify themselves on hover. Save 3D picking for intentional clicks.
+            if (screenOnly) return -1;
             pointer.set(e.clientX/app.sizes.width*2-1,1-e.clientY/app.sizes.height*2);
             ray.setFromCamera(pointer,app.camera.instance);
             if(pickAreas.length===destinations.length&&!pickAreas.some(box=>ray.ray.intersectsBox(box)))return -1;
-            app.scene.updateMatrixWorld(true);
             const nearest=ray.intersectObjects(app.scene.children,true).find(h=>{for(let n:THREE.Object3D|null=h.object;n;n=n.parent)if(!n.visible)return false;return true;});
             if(!nearest)return -1;
-            for(let n:THREE.Object3D|null=nearest.object;n;n=n.parent){const index=destinations.findIndex(d=>d[1]===n!.name||d[1]===n!.userData.device);if(index>=0)return index;}return -1;
+            for(let n:THREE.Object3D|null=nearest.object;n;n=n.parent){const index=destinations.findIndex(d=>d[1]===n!.name||d[1]===n!.userData.device);if(index>=0)return destinations[index][2]===view?-1:index;}return -1;
         };
         let start:{x:number;y:number;id:number;index:number}|undefined;
-        document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const index=hit(e);start=index<0?undefined:{x:e.clientX,y:e.clientY,id:e.pointerId,index};},true);
-        document.addEventListener('pointercancel',()=>{start=undefined;clear();});
+        document.addEventListener('pointerdown',e=>{if(!e.isPrimary || e.button!==0)return;const index=hit(e);start=index<0?undefined:{x:e.clientX,y:e.clientY,id:e.pointerId,index};},true);
+        const cancelPick = () => { start = undefined; clear(); };
+        document.addEventListener('pointercancel', cancelPick);
+        window.addEventListener('blur', cancelPick);
         document.addEventListener('pointerup',e=>{
             const first=start;
             if(!first || e.pointerId!==first.id)return;
             start=undefined;
-            // A small camera movement between press and release must not change the selected device.
-            if(back.hidden && Math.hypot(e.clientX-first.x,e.clientY-first.y)<8)navigate(destinations[first.index][2]);
+            // Keep the original hit when the camera moves slightly between press and release.
+            if (Math.hypot(e.clientX-first.x,e.clientY-first.y) >= 8) return;
+            const view = cameraView();
+            const destination = destinations[first.index][2];
+            navigate(destination, Boolean(view && isWorkspaceScreen(view)));
         },true);
         let last=0;
-        document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||performance.now()-last<100)return;last=performance.now();const index=hit(e);if(index<0){clear();return;}tip.textContent=destinations[index][0];tip.style.left=Math.min(e.clientX+14,innerWidth-240)+'px';tip.style.top=Math.max(8,e.clientY-42)+'px';tip.hidden=false;});
+        document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||performance.now()-last<100)return;last=performance.now();const index=hit(e, true);if(index<0){clear();return;}tip.textContent=destinations[index][0];tip.style.left=Math.min(e.clientX+14,innerWidth-240)+'px';tip.style.top=Math.max(8,e.clientY-42)+'px';tip.hidden=false;});
     }
 }

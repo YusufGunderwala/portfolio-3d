@@ -14,7 +14,6 @@ import {
     CameraKeyframeInstance,
     MonitorKeyframe,
     IdleKeyframe,
-    LoadingKeyframe,
     DeskKeyframe,
     OrbitControlsStart,
 } from './CameraKeyframes';
@@ -26,7 +25,6 @@ export enum CameraKey {
     TABLET = 'tablet',
     PRINTER = 'printer',
     POSTERS = 'posters',
-    LOADING = 'loading',
     DESK = 'desk',
     ORBIT_CONTROLS_START = 'orbitControlsStart',
 }
@@ -70,13 +68,11 @@ export default class Camera extends EventEmitter {
             tablet: new CameraKeyframeInstance({position:new THREE.Vector3(),focalPoint:new THREE.Vector3()}),
             printer: new CameraKeyframeInstance({position:new THREE.Vector3(),focalPoint:new THREE.Vector3()}),
             posters: new CameraKeyframeInstance({position:new THREE.Vector3(),focalPoint:new THREE.Vector3()}),
-            loading: new LoadingKeyframe(),
             desk: new DeskKeyframe(),
             orbitControlsStart: new OrbitControlsStart(),
         };
 
 
-        this.setPostLoadTransition();
         this.setInstance();
         this.setMonitorListeners();
         this.setFreeCamListeners();
@@ -88,7 +84,7 @@ export default class Camera extends EventEmitter {
         easing?: any,
         callback?: () => void
     ) {
-        if (this.currentKeyframe === key && key !== CameraKey.POSTERS) return;
+        if (key !== CameraKey.POSTERS && (this.currentKeyframe === key || this.targetKeyframe === key)) return;
         if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)duration=1;
 
         if (this.targetKeyframe) TWEEN.removeAll();
@@ -97,10 +93,11 @@ export default class Camera extends EventEmitter {
         this.targetKeyframe = key;
 
         const keyframe = this.keyframes[key];
+        keyframe.update();
 
         const posTween = new TWEEN.Tween(this.position)
             .to(keyframe.position, duration)
-            .easing(easing || TWEEN.Easing.Quintic.InOut)
+            .easing(easing || TWEEN.Easing.Sinusoidal.InOut)
             .onComplete(() => {
                 this.currentKeyframe = key;
                 this.targetKeyframe = undefined;
@@ -109,7 +106,7 @@ export default class Camera extends EventEmitter {
 
         const focTween = new TWEEN.Tween(this.focalPoint)
             .to(keyframe.focalPoint, duration)
-            .easing(easing || TWEEN.Easing.Quintic.InOut);
+            .easing(easing || TWEEN.Easing.Sinusoidal.InOut);
 
         posTween.start();
         focTween.start();
@@ -122,7 +119,7 @@ export default class Camera extends EventEmitter {
             100,
             900000
         );
-        this.currentKeyframe = CameraKey.LOADING;
+        this.currentKeyframe = CameraKey.IDLE;
 
         this.scene.add(this.instance);
     }
@@ -168,12 +165,6 @@ export default class Camera extends EventEmitter {
         });
     }
 
-    setPostLoadTransition() {
-        UIEventBus.on('loadingScreenDone', () => {
-            this.transition(CameraKey.IDLE, 2500, TWEEN.Easing.Exponential.Out);
-        });
-    }
-
     resize() {
         this.instance.aspect = this.sizes.width / this.sizes.height;
         this.instance.updateProjectionMatrix();
@@ -204,6 +195,7 @@ export default class Camera extends EventEmitter {
         this.orbitControls.maxDistance = 29000;
 
         this.orbitControls.update();
+        this.update();
     }
 
     update() {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import Application from '../Application';
+import { CameraKey } from '../Camera/Camera';
 import PosterCamera from './PosterCamera';
 import { isPosterId } from './PosterArt';
 import { posterViewFront } from './StudioWall';
@@ -52,8 +53,8 @@ export default class StudioInteractions {
     }
     openPosterWall() { this.posterCamera.focus(); }
     update(){
-        if(document.hidden || !document.body.classList.contains('room-entered') ||
-            (!this.app.camera.freeCam && !['desk','idle'].includes(this.app.camera.currentKeyframe!)))return;
+        if (document.hidden || !document.body.classList.contains('room-entered') ||
+            (!this.app.camera.freeCam && this.app.camera.currentKeyframe !== CameraKey.DESK)) return;
         if(this.reduced.matches){
             if(this.plants.some(p=>p.rotation.x!==0||p.rotation.z!==0)){
                 this.plants.forEach(p=>p.rotation.set(0,0,0));this.app.renderer.invalidate();

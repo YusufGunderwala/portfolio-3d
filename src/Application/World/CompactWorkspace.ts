@@ -3,9 +3,9 @@ import { CameraKey } from '../Camera/Camera';
 export const smallWorkspace = matchMedia('(max-width: 820px), (max-height: 540px), (pointer: coarse)');
 
 const screens = {
-    [CameraKey.LAPTOP]: { title: 'Creative library', url: './laptop/?workspace=compact' },
-    [CameraKey.MONITOR]: { title: 'Development portfolio', url: './laptop/?device=studio-display&workspace=compact' },
-    [CameraKey.TABLET]: { title: 'Social profiles', url: './tablet/?workspace=compact' },
+    [CameraKey.LAPTOP]: { device: 'MacBook', title: 'Creative library', url: './laptop/?workspace=compact' },
+    [CameraKey.MONITOR]: { device: 'Studio Display', title: 'Development portfolio', url: './laptop/?device=studio-display&workspace=compact' },
+    [CameraKey.TABLET]: { device: 'iPad', title: 'Social profiles', url: './tablet/?workspace=compact' },
 };
 
 type Screen = keyof typeof screens;
@@ -17,7 +17,7 @@ export function isWorkspaceScreen(key: CameraKey): key is Screen {
 export default class CompactWorkspace {
     private readonly dialog = document.createElement('dialog');
     private readonly frame = document.createElement('iframe');
-    private readonly title = document.createElement('h2');
+    private readonly device = document.createElement('select');
     private readonly showScene = document.createElement('button');
     private readonly back = document.createElement('button');
     private readonly status = document.createElement('p');
@@ -33,8 +33,15 @@ export default class CompactWorkspace {
         private onPrint: () => void,
     ) {
         this.dialog.id = 'compact-workspace';
-        this.dialog.setAttribute('aria-labelledby', 'compact-workspace-title');
-        this.title.id = 'compact-workspace-title';
+        this.dialog.setAttribute('aria-label', 'Studio device workspace');
+        this.device.setAttribute('aria-label', 'Switch device');
+        for (const [key, screen] of Object.entries(screens)) {
+            this.device.add(new Option(screen.device, key));
+        }
+        this.device.onchange = () => {
+            const key = this.device.value as CameraKey;
+            if (isWorkspaceScreen(key)) this.open(key);
+        };
         this.back.type = this.showScene.type = 'button';
         this.back.textContent = 'Back to desk';
         this.showScene.textContent = '3D view';
@@ -42,7 +49,7 @@ export default class CompactWorkspace {
         this.showScene.onclick = () => { if (this.current) this.onScene(this.current); };
 
         const toolbar = document.createElement('header');
-        toolbar.append(this.back, this.title, this.showScene);
+        toolbar.append(this.back, this.device, this.showScene);
         this.frame.allow = "geolocation 'self'; autoplay; fullscreen";
         this.frame.setAttribute('loading', 'eager');
         const viewport = document.createElement('div');
@@ -92,15 +99,16 @@ export default class CompactWorkspace {
 
     open(key: Screen) {
         if (this.dialog.open && this.current === key) return;
-        const { title } = screens[key];
-        this.title.textContent = this.frame.title = title;
+        const alreadyOpen = this.opened;
+        this.frame.title = screens[key].title;
+        this.device.value = key;
         this.current = key;
-        if (!this.dialog.open) {
+        if (!alreadyOpen) {
             this.dialog.showModal();
             document.body.classList.add('workspace-open');
         }
         this.load(key);
-        this.back.focus({ preventScroll: true });
+        if (!alreadyOpen) this.back.focus({ preventScroll: true });
     }
 
     private load(key: Screen, retry = false) {

@@ -51,7 +51,7 @@ export default class World {
                 ()=>{this.tablet=new TabletScreen(this.application);},
                 ()=>{this.chair=new StudioChair(this.application);this.storage=new StudioStorage(this.application);},
                 ()=>{this.lamp=new FloorLamp(this.application);this.audioManager=new AudioManager();this.interactions=new StudioInteractions(this.application);},
-                ()=>{this.application.renderer.instance.compile(this.scene,this.application.camera.instance);}
+                ()=>{this.application.renderer.prepare();}
             ];
             let index=0;
             const next=()=>{
@@ -59,7 +59,7 @@ export default class World {
                 stages[index++]();this.preparationProgress=index/stages.length;
                 document.dispatchEvent(new CustomEvent('studioPreparation',{detail:{progress:this.preparationProgress}}));
                 if(index<stages.length)schedule();
-                else{this.ready=true;this.application.renderer.invalidate();document.dispatchEvent(new Event('studioReady'));}
+                else{this.ready=true;document.dispatchEvent(new Event('studioReady'));}
             };
             // Yield a paint between expensive geometry, environment-map and shader work.
             const schedule=()=>{this.preparationFrame=requestAnimationFrame(()=>{this.preparationTimer=window.setTimeout(next,0);});};

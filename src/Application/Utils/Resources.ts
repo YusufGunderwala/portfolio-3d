@@ -50,7 +50,8 @@ export default class Resources extends EventEmitter {
             gltfLoader: new GLTFLoader(),
             textureLoader: new THREE.TextureLoader(),
             cubeTextureLoader: new THREE.CubeTextureLoader(),
-            audioLoader: new THREE.AudioLoader(),
+            // Background audio decoding does not invalidate the rendered room.
+            audioLoader: new THREE.AudioLoader(new THREE.LoadingManager()),
         };
     }
 

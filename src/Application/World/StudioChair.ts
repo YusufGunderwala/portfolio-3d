@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import Application from '../Application';
+import { CameraKey } from '../Camera/Camera';
 import { createChair } from './ChairModel';
 
 export default class StudioChair {
@@ -7,7 +8,6 @@ export default class StudioChair {
     private reduced=matchMedia('(prefers-reduced-motion: reduce)');
     private elapsed=0;
     private frame=0;
-    private shadowElapsed=0;
 
     constructor(private app:Application){
         let reflection:THREE.Texture|null=null;
@@ -17,10 +17,10 @@ export default class StudioChair {
         app.renderer.instance.shadowMap.needsUpdate=true;
     }
     update(){
-        if(document.hidden || !document.body.classList.contains('room-entered') ||
-            (!this.app.camera.freeCam && !['desk','idle'].includes(this.app.camera.currentKeyframe!)))return;
+        if (document.hidden || !document.body.classList.contains('room-entered') ||
+            (!this.app.camera.freeCam && this.app.camera.currentKeyframe !== CameraKey.DESK)) return;
         if(this.reduced.matches){
-            if(this.model.swivel.rotation.y!==0){this.model.swivel.rotation.y=0;this.app.renderer.instance.shadowMap.needsUpdate=true;this.app.renderer.invalidate();}
+            if(this.model.swivel.rotation.y!==0){this.model.swivel.rotation.y=0;this.app.renderer.invalidate();}
             return;
         }
         const dt=Math.min(this.app.time.delta,50);this.elapsed+=dt;this.frame+=dt;
@@ -29,8 +29,8 @@ export default class StudioChair {
         const t=(this.elapsed%18000)/8000;
         const angle=t<1?Math.sin(t*Math.PI*2)*Math.pow(Math.sin(t*Math.PI),2)*.24:0;
         if(Math.abs(this.model.swivel.rotation.y-angle)<.00001)return;
-        this.model.swivel.rotation.y=angle;this.shadowElapsed+=dt;
-        if(this.shadowElapsed>=300 || angle===0){this.app.renderer.instance.shadowMap.needsUpdate=true;this.shadowElapsed=0;}
+        this.model.swivel.rotation.y=angle;
+        // Keep the cached room shadows during this small ambient movement.
         this.app.renderer.invalidate(true);
     }
     destroy(){

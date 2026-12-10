@@ -17,19 +17,18 @@ export default class Renderer {
     camera: Camera;
     instance: THREE.WebGLRenderer;
     cssInstance: CSS3DRenderer;
-    private monitorFrameDrawn = false;
     private lastCssPosition = new THREE.Vector3(Infinity,Infinity,Infinity);
     private lastCssQuaternion = new THREE.Quaternion();
-    private lastDevice = '';
-    private lastDeviceCheck = 0;
+    private screens = new Map<CameraKey, HTMLIFrameElement>();
     private settledScreen?: CameraKey;
     private dirty=true;
     private ambientFrame=false;
     private lastDrawPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
     private lastDrawQuaternion=new THREE.Quaternion();
     private lastDrawTime=0;
-    private slowFrames=0;
-    private fastFrames=0;
+    private wasMoving = false;
+    private slowMotionMs = 0;
+    private fastMotionFrames = 0;
     private quality=1;
     private readonly compactRendering = window.matchMedia('(pointer: coarse)');
 
@@ -63,14 +62,15 @@ export default class Renderer {
         this.instance.shadowMap.needsUpdate = true;
         // this.instance.toneMapping = THREE.ACESFilmicToneMapping;
         // this.instance.toneMappingExposure = 0.9;
-        this.instance.setSize(this.sizes.width, this.sizes.height);
-        this.instance.setPixelRatio(this.pixelRatio());
+        this.resizeDrawingBuffer();
         this.instance.setClearColor(0x000000, 0.0);
 
         // Style
         this.instance.domElement.style.position = 'absolute';
         this.instance.domElement.style.zIndex = '1';
         this.instance.domElement.style.top = '0px';
+        this.instance.domElement.style.width = '100%';
+        this.instance.domElement.style.height = '100%';
 
         document.querySelector('#webgl')?.appendChild(this.instance.domElement);
 
@@ -87,66 +87,91 @@ export default class Renderer {
 
     }
 
-    invalidate(ambient=false) { this.monitorFrameDrawn=false;if(!this.dirty)this.ambientFrame=ambient;else if(!ambient)this.ambientFrame=false;this.dirty=true; }
+    invalidate(ambient = false) {
+        this.ambientFrame = ambient && (!this.dirty || this.ambientFrame);
+        this.dirty = true;
+    }
+
+    private resizeDrawingBuffer() {
+        this.instance.setDrawingBufferSize(this.sizes.width, this.sizes.height, this.pixelRatio());
+    }
+
+    prepare() {
+        // Populate the 3D canvas and mount the projected previews behind the boot overlay.
+        this.camera.update();
+        this.draw(performance.now());
+        for (const [key, id] of deviceScreens) {
+            const frame = document.getElementById(id) as HTMLIFrameElement | null;
+            if (!frame) continue;
+            this.screens.set(key, frame);
+            frame.addEventListener('load', () => this.setScreenActivity(frame, this.settledScreen === key));
+        }
+    }
+
+    private setScreenActivity(frame: HTMLIFrameElement, active: boolean) {
+        if (!frame.hasAttribute('src')) return;
+        frame.contentWindow?.postMessage({ type: 'room-screen-activity', active }, location.origin);
+    }
 
     resize() {
-        this.instance.setSize(this.sizes.width, this.sizes.height);
-        this.instance.setPixelRatio(this.pixelRatio());
+        this.resizeDrawingBuffer();
 
         this.cssInstance.setSize(this.sizes.width, this.sizes.height);
 
-        this.monitorFrameDrawn = false;
-        this.dirty=true;
+        this.invalidate();
+        this.wasMoving = false;
         this.lastCssPosition.set(Infinity,Infinity,Infinity);
     }
 
-    update() {
-        if(document.hidden || document.body.classList.contains('workspace-open') || !this.application.world?.ready)return;
-        const settled = this.camera.freeCam ? undefined : this.camera.currentKeyframe;
-        if (settled !== this.settledScreen) {
-            const previousId = this.settledScreen && deviceScreens.get(this.settledScreen);
-            const previous = previousId && document.querySelector<HTMLIFrameElement>('#' + previousId);
-            if (previous) previous.inert = true;
+    private updateScreenActivity(workspaceOpen: boolean) {
+        const key = this.camera.currentKeyframe;
+        const settled = !workspaceOpen && !this.camera.freeCam && key && this.screens.has(key) ? key : undefined;
+        if (settled === this.settledScreen) return;
+        const previous = this.settledScreen && this.screens.get(this.settledScreen);
+        if (previous) {
+            previous.inert = true;
+            this.setScreenActivity(previous, false);
+        }
+        this.settledScreen = settled;
+        const frame = settled && this.screens.get(settled);
+        if (!frame) return;
+        frame.inert = false;
+        if (frame.hasAttribute('src')) this.setScreenActivity(frame, true);
+        else if (frame.dataset.workspaceSrc) frame.src = frame.dataset.workspaceSrc;
+    }
 
-            this.settledScreen = settled;
-            const id = settled && deviceScreens.get(settled);
-            const frame = id && document.querySelector<HTMLIFrameElement>('#' + id);
-            if (frame) {
-                frame.inert = false;
-                if (frame.dataset.workspaceSrc && !frame.hasAttribute('src')) frame.src = frame.dataset.workspaceSrc;
-            }
-        }
-        const device=String(this.camera.targetKeyframe || settled || '');
-        const now=performance.now();
-        if(device!==this.lastDevice || now-this.lastDeviceCheck>1000){
-            this.lastDevice=device;this.lastDeviceCheck=now;
-            for(const [id,key] of [['laptop-screen',CameraKey.LAPTOP],['computer-screen',CameraKey.MONITOR]]){
-                document.querySelector<HTMLIFrameElement>('#'+id)?.contentWindow?.postMessage(
-                    {type:'room-screen-activity',active:device===key},location.origin);
-            }
-        }
-        // The desktop is live HTML. Once its camera settles, the compositor
-        // can update the desktop without redrawing the surrounding 3D room.
-        const focused = (this.camera.currentKeyframe === CameraKey.MONITOR || this.camera.currentKeyframe === CameraKey.LAPTOP || this.camera.currentKeyframe === CameraKey.TABLET) && !this.camera.freeCam;
+    update() {
+        if (document.hidden || !this.application.world?.ready) return;
+        const workspaceOpen = document.body.classList.contains('workspace-open');
+        this.updateScreenActivity(workspaceOpen);
+        if (workspaceOpen) return;
+        const now = performance.now();
         const cameraMoved=this.lastDrawPosition.distanceToSquared(this.camera.instance.position)>.01 ||
             1-Math.abs(this.lastDrawQuaternion.dot(this.camera.instance.quaternion))>1e-10;
         if(!this.dirty&&!cameraMoved)return;
         const ambientInterval=this.compactRendering.matches?65:40;
         if(this.ambientFrame&&!cameraMoved&&now-this.lastDrawTime<ambientInterval)return;
-        // Ignore idle gaps and deliberately throttled ambient frames.
-        const frameMs=now-this.lastDrawTime;
-        const activeFrame=(!this.ambientFrame||cameraMoved)&&frameMs<120;
-        this.slowFrames=activeFrame&&frameMs>29?this.slowFrames+1:0;
-        this.fastFrames=activeFrame&&frameMs<=19.5&&this.quality<1?this.fastFrames+1:0;
-        const nextQuality=this.slowFrames>=30?Math.max(.65,this.quality-.15):
-            this.fastFrames>=120?Math.min(1,this.quality+.1):this.quality;
-        if(nextQuality!==this.quality){
-            this.quality=nextQuality;
-            this.instance.setPixelRatio(this.pixelRatio());
-            this.slowFrames=0;
-            this.fastFrames=0;
+        // Measure consecutive moving frames so resting and ambient-only frames do not alter resolution.
+        const frameMs = now - this.lastDrawTime;
+        const continuousMotion = this.wasMoving && cameraMoved;
+        this.wasMoving = cameraMoved;
+        this.slowMotionMs = continuousMotion && frameMs > 29 ? this.slowMotionMs + Math.min(frameMs, 72) : 0;
+        if (continuousMotion) {
+            this.fastMotionFrames = frameMs <= 19.5 && this.quality < 1 ? this.fastMotionFrames + 1 : 0;
         }
-        this.lastDrawTime=now;
+        const nextQuality = this.slowMotionMs >= 105 ? Math.max(.65, this.quality - .15)
+            : this.fastMotionFrames >= 120 ? Math.min(1, this.quality + .1) : this.quality;
+        if (nextQuality !== this.quality) {
+            this.quality = nextQuality;
+            this.resizeDrawingBuffer();
+            this.slowMotionMs = 0;
+            this.fastMotionFrames = 0;
+        }
+        this.draw(now);
+    }
+
+    private draw(now: number) {
+        this.lastDrawTime = now;
         this.instance.render(this.scene, this.camera.instance);
         // Reposition HTML screens only when the camera actually moves.
         if(!this.lastCssPosition.equals(this.camera.instance.position) ||
@@ -155,7 +180,8 @@ export default class Renderer {
             this.lastCssPosition.copy(this.camera.instance.position);
             this.lastCssQuaternion.copy(this.camera.instance.quaternion);
         }
-        this.monitorFrameDrawn = focused;
-        this.dirty=false;this.lastDrawPosition.copy(this.camera.instance.position);this.lastDrawQuaternion.copy(this.camera.instance.quaternion);
+        this.dirty = false;
+        this.lastDrawPosition.copy(this.camera.instance.position);
+        this.lastDrawQuaternion.copy(this.camera.instance.quaternion);
     }
 }
