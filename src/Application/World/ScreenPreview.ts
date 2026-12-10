@@ -1,4 +1,10 @@
-/** Show a desk preview at a distance and reveal the live workspace when it is interactive. */
+const deviceWallpapers = {
+    macbook: './laptop/golden-gate.webp',
+    display: './laptop/studio-display-wallpaper.webp',
+    ipad: './tablet/wallpaper.svg',
+};
+
+/** Match the workspace wallpaper before the interactive screen is ready. */
 export function mountScreenPreview(
     frame: HTMLIFrameElement,
     panel: HTMLElement,
@@ -8,7 +14,7 @@ export function mountScreenPreview(
 ) {
     panel.classList.add('room-screen-preview');
     panel.dataset.screenDevice = preview === 'display' ? 'monitor' : preview === 'macbook' ? 'laptop' : 'tablet';
-    panel.style.setProperty('--screen-preview', `url("./images/screen-preview/${preview}.webp")`);
+    panel.style.setProperty('--screen-preview', 'url("' + deviceWallpapers[preview] + '")');
     panel.dataset.screenState = 'preview';
     if (preview !== 'ipad') {
         try {
@@ -21,6 +27,7 @@ export function mountScreenPreview(
     frame.inert = true;
     const status = document.createElement('div');
     status.className = 'room-screen-status';
+    status.hidden = true;
     const label = document.createElement('span');
     label.setAttribute('role', 'status');
     const retry = document.createElement('button');
@@ -37,16 +44,12 @@ export function mountScreenPreview(
     const url = new URL(path, location.href).href;
     const screenName = preview === 'macbook' ? 'MacBook' : preview === 'display' ? 'Studio Display' : 'iPad';
     let timer: number | undefined;
-    const showLoading = () => {
-        label.textContent = 'Opening ' + screenName + '…';
-        retry.hidden = separate.hidden = true;
-    };
-    showLoading();
     const markReady = () => {
         const child = frame.contentDocument;
         if (!child || child.URL !== frame.src ||
             !(child.querySelector(readySelector) || child.body?.classList.contains('mac-powered-off'))) return;
         clearTimeout(timer);
+        status.hidden = true;
         if (document.body.dataset.roomTheme) child.documentElement.dataset.roomTheme = document.body.dataset.roomTheme;
         panel.dataset.screenState = 'live';
     };
@@ -56,11 +59,12 @@ export function mountScreenPreview(
     });
     new MutationObserver(() => {
         if (!frame.hasAttribute('src') || panel.dataset.screenState === 'live') return;
-        showLoading();
+        status.hidden = true;
+        label.textContent = '';
         clearTimeout(timer);
         timer = window.setTimeout(() => {
             label.textContent = screenName + ' is taking longer to open.';
-            retry.hidden = separate.hidden = false;
+            status.hidden = false;
         }, 8000);
     }).observe(frame, { attributes: true, attributeFilter: ['src'] });
     retry.onclick = () => {

@@ -168,18 +168,19 @@ body {
 .room-screen-preview > iframe[inert] { pointer-events: none; }
 .room-screen-preview[data-screen-state=waiting-off] { background: #070809; }
 .room-screen-status { display: none; }
-.room-screen-preview[data-screen-focused]:not([data-screen-state=live]) { background-image: none; }
-.room-screen-preview[data-screen-focused]:not([data-screen-state=live]) > .room-screen-status {
-    position: absolute; inset: 0; display: flex; flex-wrap: wrap; gap: 16px;
-    align-content: center; justify-content: center; padding: 40px;
-    background: radial-gradient(ellipse at 50% 38%, #253e3b, #0e1a1d 75%);
-    color: #f0f5f2; font: 500 34px/1.4 system-ui; text-align: center;
+.room-screen-preview[data-screen-focused] > .room-screen-status:not([hidden]) {
+    position: absolute; right: 24px; bottom: 24px; display: grid;
+    grid-template-columns: auto 1fr; align-items: center; gap: 10px;
+    padding: 14px; border: 1px solid #ffffff30; border-radius: 16px;
+    background: #182321f5; color: #f0f5f2; font: 500 22px/1.4 system-ui;
 }
-.room-screen-status > span { width: 100%; }
+.room-screen-status > span { grid-column: 1 / -1; }
 .room-screen-status > :is(a, button) {
-    padding: 14px 24px; border: 1px solid #ffffff40; border-radius: 12px;
-    background: #284943; color: inherit; font: inherit; text-decoration: none;
+    box-sizing: border-box; min-height: 50px; padding: 9px 14px;
+    border: 1px solid #ffffff30; border-radius: 8px;
+    background: #ffffff18; color: inherit; font: inherit; text-decoration: none;
 }
+.room-screen-status > :is(a, button):focus-visible { outline: 2px solid #d3eadf; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .room-screen-preview > iframe { transition: none; } }
 /* Touch-sized controls with the same styling over the dark and light room scenes. */
 #desk-readable { display: none; }
