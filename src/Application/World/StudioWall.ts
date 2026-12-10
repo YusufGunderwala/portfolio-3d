@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {finish,floorY,part,slab} from './Furniture';
+import { addShelfBooks } from './ShelfBooks';
 import { doomSections, posters, PosterId } from './PosterArt';
 
 export const studioWallFront=-3460;
@@ -69,12 +70,7 @@ export function studioWall(textures: Record<string, THREE.Texture | undefined> =
     art('iron', 'Iron Man · Tony Stark', 2870, 2525, 1030, 1450, rivalsPaper, iron.sourceSize, iron.corners);
     const shelf=new THREE.Group();shelf.name='Floating display ledge';shelf.position.set(4800,2070,studioWallFront+290);root.add(shelf);
     slab(shelf,walnut,0,0,0,2460,90,540,10);
-    // Small books and a sculptural loop keep the ledge distinct from another UI screen.
-    for(let i=0;i<4;i++){
-        const book=new THREE.Group();book.position.set(-830+i*125,320,0);book.rotation.z=i===3?-.12:0;shelf.add(book);
-        slab(book,i%2?sage:cream,0,0,0,100,550+i*35,320,4);
-        slab(book,edge,0,-180,164,58,8,3,1);
-    }
+    addShelfBooks(shelf);
     const ring=part(shelf,new THREE.TorusGeometry(230,45,8,32),cream,565,320,0);ring.castShadow=false;
     slab(shelf,edge,565,75,0,380,55,260,9).castShadow=false;
     root.traverse(n=>{if(n instanceof THREE.Mesh)n.castShadow=false;});

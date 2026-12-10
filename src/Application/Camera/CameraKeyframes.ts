@@ -18,7 +18,7 @@ export class CameraKeyframeInstance {
     update() {}
 }
 
-const keys: Record<Exclude<CameraKey, CameraKey.POSTERS>, CameraKeyframe> = {
+const keys: Record<Exclude<CameraKey, CameraKey.POSTERS | CameraKey.INTRO>, CameraKeyframe> = {
     idle: {
         position: new THREE.Vector3(-11760, 7280, 14560),
         focalPoint: new THREE.Vector3(0, 250, 0),

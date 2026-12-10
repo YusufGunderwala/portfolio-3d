@@ -82,24 +82,34 @@ export default class DeskNavigation {
             }
         });
         const cameraView = () => app.camera.targetKeyframe ?? app.camera.currentKeyframe;
-        const hit = (e: PointerEvent, screenOnly = false) => {
+        const pick = (e: PointerEvent, screenOnly = false): CameraKey | undefined => {
             const view = cameraView();
             if (workspace.opened || !document.body.classList.contains('room-entered') || app.camera.freeCam ||
                 view === CameraKey.POSTERS || view === CameraKey.ORBIT_CONTROLS_START || !(e.target instanceof Element) ||
-                e.target.closest('button,a,summary,nav,input,dialog,#ui-interactive')) return -1;
+                !e.target.closest('#css, #webgl') || e.target.closest('button,a,summary,nav,input,dialog')) return;
             const screen = e.target.closest<HTMLElement>('[data-screen-device]');
-            if (screen) return destinations.findIndex(([, , key]) => key !== view && key === screen.dataset.screenDevice);
+            if (screen) return destinations.find(([, , key]) => key === screen.dataset.screenDevice)?.[2];
             // Projected panels already identify themselves on hover. Save 3D picking for intentional clicks.
-            if (screenOnly) return -1;
+            if (screenOnly) return;
+            const background = view && isWorkspaceScreen(view) ? CameraKey.DESK : undefined;
             pointer.set(e.clientX/app.sizes.width*2-1,1-e.clientY/app.sizes.height*2);
             ray.setFromCamera(pointer,app.camera.instance);
-            if(pickAreas.length===destinations.length&&!pickAreas.some(box=>ray.ray.intersectsBox(box)))return -1;
+            if(pickAreas.length===destinations.length&&!pickAreas.some(box=>ray.ray.intersectsBox(box)))return background;
             const nearest=ray.intersectObjects(app.scene.children,true).find(h=>{for(let n:THREE.Object3D|null=h.object;n;n=n.parent)if(!n.visible)return false;return true;});
-            if(!nearest)return -1;
-            for(let n:THREE.Object3D|null=nearest.object;n;n=n.parent){const index=destinations.findIndex(d=>d[1]===n!.name||d[1]===n!.userData.device);if(index>=0)return destinations[index][2]===view?-1:index;}return -1;
+            for (let node: THREE.Object3D | null = nearest?.object ?? null; node; node = node.parent) {
+                const name = node.userData.device || node.name;
+                const device = destinations.find(([, model]) => model === name);
+                if (device) return device[2];
+            }
+            return background;
         };
-        let start:{x:number;y:number;id:number;index:number}|undefined;
-        document.addEventListener('pointerdown',e=>{if(!e.isPrimary || e.button!==0)return;const index=hit(e);start=index<0?undefined:{x:e.clientX,y:e.clientY,id:e.pointerId,index};},true);
+        let start: { x: number; y: number; id: number; destination: CameraKey } | undefined;
+        document.addEventListener('pointerdown', e => {
+            if (!e.isPrimary || e.button !== 0) return;
+            const destination = pick(e);
+            start = destination && destination !== cameraView()
+                ? { x: e.clientX, y: e.clientY, id: e.pointerId, destination } : undefined;
+        }, true);
         const cancelPick = () => { start = undefined; clear(); };
         document.addEventListener('pointercancel', cancelPick);
         window.addEventListener('blur', cancelPick);
@@ -110,10 +120,9 @@ export default class DeskNavigation {
             // Keep the original hit when the camera moves slightly between press and release.
             if (Math.hypot(e.clientX-first.x,e.clientY-first.y) >= 8) return;
             const view = cameraView();
-            const destination = destinations[first.index][2];
-            navigate(destination, Boolean(view && isWorkspaceScreen(view)));
+            if (first.destination !== view) navigate(first.destination, Boolean(view && isWorkspaceScreen(view)));
         },true);
         let last=0;
-        document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||performance.now()-last<100)return;last=performance.now();const index=hit(e, true);if(index<0){clear();return;}tip.textContent=destinations[index][0];tip.style.left=Math.min(e.clientX+14,innerWidth-240)+'px';tip.style.top=Math.max(8,e.clientY-42)+'px';tip.hidden=false;});
+        document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||performance.now()-last<100)return;last=performance.now();const key=pick(e,true);const device=key!==cameraView() && destinations.find(([, , destination])=>destination===key);if(!device){clear();return;}tip.textContent=device[0];tip.style.left=Math.min(e.clientX+14,innerWidth-240)+'px';tip.style.top=Math.max(8,e.clientY-42)+'px';tip.hidden=false;});
     }
 }

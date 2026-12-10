@@ -158,7 +158,7 @@ body {
 #resume-preview{margin:auto}#resume-preview h2{color:#273b35;font:600 20px/1.4 system-ui;clear:both;padding-top:15px}
 /* Constrain projected devices to the layout viewport, including when it shrinks. */
 #css, #webgl { position: fixed; inset: 0; overflow: clip; }
-.room-screen-preview { overflow: clip; background: #1d2e2f center / cover no-repeat; }
+.room-screen-preview { position: relative; overflow: clip; background: #1d2e2f center / cover no-repeat; }
 .room-screen-preview { background-image: var(--screen-preview); }
 .room-screen-preview > iframe {
     display: block; width: 100%; height: 100%; border: 0; border-radius: inherit;
@@ -167,6 +167,19 @@ body {
 .room-screen-preview:not([data-screen-state=live]) > iframe { visibility: hidden; opacity: 0; }
 .room-screen-preview > iframe[inert] { pointer-events: none; }
 .room-screen-preview[data-screen-state=waiting-off] { background: #070809; }
+.room-screen-status { display: none; }
+.room-screen-preview[data-screen-focused]:not([data-screen-state=live]) { background-image: none; }
+.room-screen-preview[data-screen-focused]:not([data-screen-state=live]) > .room-screen-status {
+    position: absolute; inset: 0; display: flex; flex-wrap: wrap; gap: 16px;
+    align-content: center; justify-content: center; padding: 40px;
+    background: radial-gradient(ellipse at 50% 38%, #253e3b, #0e1a1d 75%);
+    color: #f0f5f2; font: 500 34px/1.4 system-ui; text-align: center;
+}
+.room-screen-status > span { width: 100%; }
+.room-screen-status > :is(a, button) {
+    padding: 14px 24px; border: 1px solid #ffffff40; border-radius: 12px;
+    background: #284943; color: inherit; font: inherit; text-decoration: none;
+}
 @media (prefers-reduced-motion: reduce) { .room-screen-preview > iframe { transition: none; } }
 /* Touch-sized controls with the same styling over the dark and light room scenes. */
 #desk-readable { display: none; }

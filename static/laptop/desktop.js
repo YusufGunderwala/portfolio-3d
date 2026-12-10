@@ -155,3 +155,4 @@ window.addEventListener('studio-time-change',()=>{
   tick();
   windows.get('Calendar')?.el.querySelector('.content').dispatchEvent(new Event('calendar-tick'));
 });
+if (inRoom) parent.postMessage('studio-workspace-ready', location.origin);

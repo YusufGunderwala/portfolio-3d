@@ -20,6 +20,7 @@ import {
 
 export enum CameraKey {
     IDLE = 'idle',
+    INTRO = 'intro',
     MONITOR = 'monitor',
     LAPTOP = 'laptop',
     TABLET = 'tablet',
@@ -61,8 +62,13 @@ export default class Camera extends EventEmitter {
 
         this.freeCam = false;
 
+        const idle = new IdleKeyframe();
         this.keyframes = {
-            idle: new IdleKeyframe(),
+            idle,
+            intro: new CameraKeyframeInstance({
+                position: idle.focalPoint.clone().lerp(idle.position, 1.38),
+                focalPoint: idle.focalPoint.clone(),
+            }),
             monitor: new MonitorKeyframe(),
             laptop: new CameraKeyframeInstance({position:new THREE.Vector3(),focalPoint:new THREE.Vector3()}),
             tablet: new CameraKeyframeInstance({position:new THREE.Vector3(),focalPoint:new THREE.Vector3()}),
@@ -76,6 +82,9 @@ export default class Camera extends EventEmitter {
         this.setInstance();
         this.setMonitorListeners();
         this.setFreeCamListeners();
+        document.addEventListener('loadingScreenDone', () => {
+            if (this.currentKeyframe === CameraKey.INTRO) this.transition(CameraKey.IDLE, 1150);
+        }, { once: true });
     }
 
     transition(
@@ -119,7 +128,9 @@ export default class Camera extends EventEmitter {
             100,
             900000
         );
-        this.currentKeyframe = CameraKey.IDLE;
+        // Warm the opening angle while the loading screen still covers the room.
+        this.currentKeyframe = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? CameraKey.IDLE : CameraKey.INTRO;
 
         this.scene.add(this.instance);
     }

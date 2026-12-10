@@ -21,6 +21,7 @@ export default class Renderer {
     private lastCssQuaternion = new THREE.Quaternion();
     private screens = new Map<CameraKey, HTMLIFrameElement>();
     private settledScreen?: CameraKey;
+    private openingScreen?: CameraKey;
     private dirty=true;
     private ambientFrame=false;
     private lastDrawPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
@@ -126,6 +127,13 @@ export default class Renderer {
     private updateScreenActivity(workspaceOpen: boolean) {
         const key = this.camera.currentKeyframe;
         const settled = !workspaceOpen && !this.camera.freeCam && key && this.screens.has(key) ? key : undefined;
+        const target = this.camera.targetKeyframe ?? key;
+        const opening = !workspaceOpen && !this.camera.freeCam && target && this.screens.has(target) ? target : undefined;
+        if (opening !== this.openingScreen) {
+            if (this.openingScreen) this.screens.get(this.openingScreen)?.parentElement?.removeAttribute('data-screen-focused');
+            if (opening) this.screens.get(opening)?.parentElement?.setAttribute('data-screen-focused', '');
+            this.openingScreen = opening;
+        }
         if (settled === this.settledScreen) return;
         const previous = this.settledScreen && this.screens.get(this.settledScreen);
         if (previous) {

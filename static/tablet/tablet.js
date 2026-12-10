@@ -127,3 +127,4 @@ function settings(root){
 }
 new MutationObserver(applySettings).observe(document.documentElement,{attributes:true,attributeFilter:['data-room-theme']});
 applySettings();clock();document.addEventListener('visibilitychange',clock);
+if (parent !== window) parent.postMessage('studio-workspace-ready', location.origin);
